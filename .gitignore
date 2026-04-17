@@ -5,11 +5,13 @@ build/
 dist/
 wheels/
 *.egg-info
-
+checkpoints/
+data/
+.tmp.drivedownload/
+.tmp.driveupload/ 
 # Virtual environments
 .venv
 
 .DS_Store
 
 outputs/
-data/

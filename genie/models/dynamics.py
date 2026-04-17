@@ -91,14 +91,14 @@ class DynamicsModel(nn.Module):
         num_heads: int = 8,
         num_layers: int = 8,
         max_seq_len: int = 256,       # 16x16 tokens per frame
-        mask_token_id: int = 1024,    # special mask token (= num_tokens)
+        mask_token_id: int = None,    # special mask token (default = num_tokens)
     ):
         super().__init__()
         
         self.num_tokens = num_tokens
         self.hidden_dim = hidden_dim
         self.max_seq_len = max_seq_len
-        self.mask_token_id = mask_token_id
+        self.mask_token_id = mask_token_id if mask_token_id is not None else num_tokens
         
         # Token embeddings (+1 for mask token)
         self.token_emb = nn.Embedding(num_tokens + 1, hidden_dim)
