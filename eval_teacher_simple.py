@@ -187,7 +187,7 @@ def main():
     parser.add_argument("--data_dir", type=str, default="data/moving_mnist")
     parser.add_argument("--checkpoints_dir", type=str, default="checkpoints")
     parser.add_argument("--output_dir", type=str, default="eval_output")
-    parser.add_argument("--num_samples", type=int, default=20)
+    parser.add_argument("--num_samples", type=int, default=200)
     parser.add_argument("--device", type=str, default=None)
     args = parser.parse_args()
 
