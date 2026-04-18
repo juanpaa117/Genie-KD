@@ -101,7 +101,7 @@ class DynamicsConfigTeacher:
     # Training
     batch_size: int = 32
     lr: float = 1e-3
-    num_steps: int = 2_000
+    num_steps: int = 6_000
     log_every: int = 200
     save_every: int = 50
 
