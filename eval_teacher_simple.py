@@ -76,12 +76,12 @@ def load_models(device: str, ckpt_dir: str):
         weights_only=False,
     )
     lam_ckpt = torch.load(
-        os.path.join(ckpt_dir, "lam_solo.pt"),
+        os.path.join(ckpt_dir, "lam_teacher_final.pt"),
         map_location=device,
         weights_only=False,
     )
     dynamics_ckpt = torch.load(
-        os.path.join(ckpt_dir, "dynamics_solo.pt"),
+        os.path.join(ckpt_dir, "dynamics_teacher_final.pt"),
         map_location=device,
         weights_only=False,
     )
