@@ -1,5 +1,5 @@
 Simple Teacher Evaluation
-num_samples=8
-tokenizer_avg_recon_loss=0.002236
-tokenizer_avg_unique_codes=26.25
-dynamics_avg_next_frame_mse=0.070757
+num_samples=20
+tokenizer_avg_recon_loss=0.002289
+tokenizer_avg_unique_codes=27.30
+dynamics_avg_next_frame_mse=0.044672

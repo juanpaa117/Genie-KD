@@ -152,21 +152,6 @@ class LAMDecoder(nn.Module):
 
 
 class LatentActionModel(nn.Module):
-    """
-    Complete Latent Action Model.
-    
-    Training:
-        recon, action_indices, vq_loss = lam(frame_t, frame_t1)
-        recon_loss = F.mse_loss(recon, frame_t1)
-        total_loss = recon_loss + vq_loss
-    
-    Inference (labeling videos):
-        action_indices = lam.encode(frame_t, frame_t1)
-    
-    Inference (getting action embeddings for dynamics model):
-        action_emb = lam.get_action_embedding(action_indices)
-    """
-    
     def __init__(
         self,
         num_actions: int = 8,
@@ -175,57 +160,50 @@ class LatentActionModel(nn.Module):
         commitment_cost: float = 0.25,
     ):
         super().__init__()
-        
         self.num_actions = num_actions
         self.action_dim = action_dim
         
         self.encoder = LAMEncoder(num_actions=num_actions, hidden_dim=hidden_dim)
         self.decoder = LAMDecoder(action_dim=action_dim, hidden_dim=hidden_dim)
-        
-        # Action codebook: maps discrete action index to embedding
         self.action_codebook = nn.Embedding(num_actions, action_dim)
-        
         self.commitment_cost = commitment_cost
-    
+
     def forward(
         self, 
         frame_t: torch.Tensor, 
-        frame_t1: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.LongTensor, torch.Tensor]:
-        """
-        Full forward pass for training.
-        
-        Args:
-            frame_t: Current frame (B, 3, 64, 64)
-            frame_t1: Next frame (B, 3, 64, 64)
-        
-        Returns:
-            recon: Reconstructed next frame (B, 3, 64, 64)
-            action_indices: Discrete action indices (B,)
-            vq_loss: Vector quantization loss
-        """
-        # Encode to get action logits
-        action_logits = self.encoder(frame_t, frame_t1)  # (B, num_actions)
-        
-        # Soft action embedding (for gradient flow during training)
-        action_probs = F.softmax(action_logits, dim=-1)  # (B, num_actions)
-        soft_action_emb = action_probs @ self.action_codebook.weight  # (B, action_dim)
-        
-        # Hard action selection (discrete)
-        action_indices = action_logits.argmax(dim=-1)  # (B,)
-        hard_action_emb = self.action_codebook(action_indices)  # (B, action_dim)
-        
-        # Straight-through estimator: forward uses hard, backward uses soft
-        action_emb = soft_action_emb + (hard_action_emb - soft_action_emb).detach()
-        
-        # Decode to reconstruct next frame
+        frame_t1: torch.Tensor,
+        temperature: float = 1.0  # Añadimos temperatura para el ruido
+    ) -> tuple:
+        # 1. El encoder analiza el movimiento y genera "logits" (fuerza de cada acción)
+        action_logits = self.encoder(frame_t, frame_t1) 
+
+        # --- AQUÍ ESTÁ EL CAMBIO CLAVE ---
+        if self.training:
+            # Gumbel-Softmax: Añade ruido y hace que la selección sea diferenciable.
+            # 'hard=True' hace que en el forward sea una acción discreta (0, 1, 2...)
+            # pero en el backward permita pasar el gradiente.
+            action_one_hot = F.gumbel_softmax(action_logits, tau=temperature, hard=True, dim=-1)
+            action_emb = action_one_hot @ self.action_codebook.weight
+            action_indices = action_one_hot.argmax(dim=-1)
+        else:
+            action_indices = action_logits.argmax(dim=-1)
+            action_emb = self.action_codebook(action_indices)
+        # ---------------------------------
+
+        # 2. El decoder intenta reconstruir el frame t+1 usando la acción elegida
         recon = self.decoder(frame_t, action_emb)
-        
-        # VQ-style commitment loss: encourage logits to be confident
-        # This pushes the soft distribution toward one-hot
-        vq_loss = self.commitment_cost * F.mse_loss(soft_action_emb, hard_action_emb.detach())
-        
-        return recon, action_indices, vq_loss
+
+        # 3. Cálculo de Entropía (Para el Diversity Loss)
+        # Esto mide qué tan variadas son las acciones en el batch actual
+        probs = F.softmax(action_logits, dim=-1)
+        avg_probs = probs.mean(dim=0)
+        entropy = -torch.sum(avg_probs * torch.log(avg_probs + 1e-10))
+
+        # 4. VQ Loss (Commitment)
+        # Mantiene los embeddings cerca de lo que el encoder predice
+        vq_loss = self.commitment_cost * F.mse_loss(action_emb.detach(), self.action_codebook(action_indices))
+
+        return recon, action_indices, vq_loss, entropy
     
     def encode(self, frame_t: torch.Tensor, frame_t1: torch.Tensor) -> torch.LongTensor:
         """

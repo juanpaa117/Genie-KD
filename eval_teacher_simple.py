@@ -76,12 +76,12 @@ def load_models(device: str, ckpt_dir: str):
         weights_only=False,
     )
     lam_ckpt = torch.load(
-        os.path.join(ckpt_dir, "lam_test.pt"),
+        os.path.join(ckpt_dir, "lam_solo.pt"),
         map_location=device,
         weights_only=False,
     )
     dynamics_ckpt = torch.load(
-        os.path.join(ckpt_dir, "dynamics_test.pt"),
+        os.path.join(ckpt_dir, "dynamics_solo.pt"),
         map_location=device,
         weights_only=False,
     )
@@ -146,9 +146,10 @@ def evaluate_dynamics(tokenizer, lam, dynamics, dataset, device: str, output_dir
         sequence = dataset[idx].to(device)
         frame_t = sequence[0].unsqueeze(0)
         frame_t1 = sequence[1].unsqueeze(0)
-
-        action_indices = lam.encode(frame_t, frame_t1)
+        
+        _, action_indices, _, _ = lam(frame_t, frame_t1) 
         action_emb = lam.get_action_embedding(action_indices)
+
 
         tokens_t = tokenizer.encode(frame_t).flatten(1)
         predicted_tokens = dynamics.generate(tokens_t, action_emb, num_steps=8, temperature=1.0)
@@ -186,7 +187,7 @@ def main():
     parser.add_argument("--data_dir", type=str, default="data/moving_mnist")
     parser.add_argument("--checkpoints_dir", type=str, default="checkpoints")
     parser.add_argument("--output_dir", type=str, default="eval_output")
-    parser.add_argument("--num_samples", type=int, default=8)
+    parser.add_argument("--num_samples", type=int, default=20)
     parser.add_argument("--device", type=str, default=None)
     args = parser.parse_args()
 

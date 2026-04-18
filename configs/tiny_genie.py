@@ -63,23 +63,23 @@ class TokenizerConfigStudent:
 @dataclass
 class LAMConfigTeacher:
     """Teacher Latent Action Model."""
-    hidden_dim: int = 256
+    hidden_dim: int = 64
     num_actions: int = 8
     action_dim: int = 32
-    commitment_cost: float = 0.5  # Higher to prevent collapse
+    commitment_cost: float = 0.1  # Higher to prevent collapse
     
     # Training
     batch_size: int = 32
-    lr: float = 1e-3
+    lr: float = 2e-4
 
 
 @dataclass
 class LAMConfigStudent:
     """Student Latent Action Model - same size (distillation focuses on dynamics)."""
-    hidden_dim: int = 256
+    hidden_dim: int = 64
     num_actions: int = 8
     action_dim: int = 32
-    commitment_cost: float = 0.5
+    commitment_cost: float = 0.25
     
     # Training
     batch_size: int = 32
@@ -101,9 +101,9 @@ class DynamicsConfigTeacher:
     # Training
     batch_size: int = 32
     lr: float = 1e-3
-    num_steps: int = 20_000
+    num_steps: int = 2_000
     log_every: int = 200
-    save_every: int = 5_000
+    save_every: int = 50
 
 
 @dataclass
